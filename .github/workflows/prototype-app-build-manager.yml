@@ -69,15 +69,25 @@ jobs:
           set -euo pipefail
           # Production Sai must never import prototype code. Scan the ENTIRE
           # tracked tree (not a hard-coded root list) so new top-level
-          # directories are covered automatically; fail loudly when git is
-          # unavailable instead of masking the error.
+          # directories are covered automatically.
           git rev-parse --is-inside-work-tree >/dev/null
-          hits=$(git grep -l -- 'prototypes/plugins/app-build-manager' -- \
+          # Fail CLOSED: git grep exits 0 on match, 1 on no match, >1 on
+          # error (bad pathspec, unreadable tree, git unavailable). A bare
+          # `|| true` would collapse an error into a clean no-hit result,
+          # so the exit code is captured and >1 aborts the job.
+          set +e
+          git grep -l -- 'prototypes/plugins/app-build-manager' -- \
             ':!prototypes/plugins/app-build-manager' \
-            ':!.github/workflows/prototype-app-build-manager.yml' || true)
-          if [ -n "$hits" ]; then
+            ':!.github/workflows/prototype-app-build-manager.yml' > /tmp/lane-hits.txt
+          grep_rc=$?
+          set -e
+          if [ "$grep_rc" -gt 1 ]; then
+            echo "::error title=Lane isolation check failed::git grep exited $grep_rc; refusing to treat an unreadable tree as clean"
+            exit 1
+          fi
+          if [ "$grep_rc" -eq 0 ]; then
             echo "::error title=Lane isolation violated::tracked files reference the prototype:"
-            echo "$hits"
+            cat /tmp/lane-hits.txt
             exit 1
           fi
           echo "Lane isolation intact: no tracked references to the prototype."
