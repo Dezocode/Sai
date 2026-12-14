@@ -3,7 +3,7 @@
   "agent": "cursor-cloud",
   "repository": "Dezocode/Sai",
   "branch": "docs/sync-testing-agents-20261214",
-  "head_sha": "e20437a",
+  "head_sha": "a2e76ae",
   "status": "completed",
   "purpose": "Weekly docs automation: sync testing.md and AGENTS.md with CI and app foundation",
   "scope": [
