@@ -1,0 +1,13 @@
+{
+  "task_id": "20261214-1602-docs-testing-agents-cursor-cloud",
+  "agent": "cursor-cloud",
+  "repository": "Dezocode/Sai",
+  "branch": "docs/sync-testing-agents-20261214",
+  "head_sha": "e20437a",
+  "status": "completed",
+  "purpose": "Weekly docs automation: sync testing.md and AGENTS.md with CI and app foundation",
+  "scope": [
+    ".ai/shared/references/testing.md",
+    "AGENTS.md"
+  ]
+}

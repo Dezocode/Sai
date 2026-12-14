@@ -8,27 +8,47 @@ environment/runtime notes that are not obvious from those documents.
 ## Cursor Cloud specific instructions
 
 ### What this repo is
-There is **no application/product code yet**. Today the repo is the SAI agent
-coordination framework (the ICM methodology): Markdown contracts + JSON/YAML
-config, enforced by Bash scripts (`scripts/*`), git hooks (`.githooks/*`), and
-the `.github/workflows/agent-audit.yml` CI. The "product" you run is that
-enforcement/coordination tooling — there is no web server, database, or build.
+SAI is a native Apple client plus Go core (see `README.md` and
+`docs/architecture/SAI-APP-FOUNDATION.md`). This repository still centers on ICM
+agent coordination (`.ai/`, `scripts/*`, `.githooks/*`), but also ships:
 
-### Toolchain (already present on the base image; no install step)
-`bash`, `git`, `python3` (stdlib only for the checks), `PyYAML` (for YAML
-validation), `jq`, and `gh` are all preinstalled. `rclone` is **not** installed
-and is optional — `scripts/agent-sync-drive` records Drive sync as "pending"
-and exits 0 when it or `SAI_DRIVE_REMOTE` is missing. There are no package
-manifests/lockfiles, so the startup update script is effectively a no-op (it
-just re-asserts executable bits on `scripts/*` and `.githooks/*`).
+- **Verification kernel** — `cmd/sai-verify` (feature-map parser/doctor) and
+  `cmd/sai-design-check` (Sai Design Language + prototype lane gates).
+- **Apple surfaces** — `apps/apple/`, `design/`, enforced by
+  `.github/workflows/sai-design-language.yml` on macOS CI.
+- **Prototype lane** — non-shipping plugins under `prototypes/plugins/` per
+  `docs/architecture/SAI-PROTOTYPE-LANE-ENFORCEMENT.md`.
+- **OpenClaw dashboard** — operational/docs scaffold under `openclaw-dashboard/`.
 
-### Running the checks (this is the "test/lint/build" for this repo)
-Run the same suite CI runs — sources: `.github/workflows/agent-audit.yml` and
-`.ai/shared/references/testing.md`. Key commands:
-- `scripts/verify-semantic-hierarchy` — validate `.ai/` structure + registry.
-- `scripts/verify-agent-audit <range>` — commit-trailer audit (e.g. `-n 20 HEAD`).
-- `scripts/verify-merge-handoff origin/main..HEAD` — HANDOFF documentation gate.
-- `python3 -m json.tool <file>` / `python3 -c 'import yaml,...'` — JSON/YAML lint.
+Protected CI on every push/PR: `.github/workflows/agent-audit.yml` (ICM +
+`go test -race ./...` + `sai-verify` proof chain). Additional workflows:
+`anti-regression.yml`, `pr-line-budget.yml`, `sai-design-language.yml`,
+`feature-maps-pages.yml`.
+
+### Toolchain (Cloud Agent base image)
+Preinstalled for ICM checks: `bash`, `git`, `python3`, PyYAML, `jq`, `gh`.
+**Go 1.22** is required for kernel tests (CI installs it via `actions/setup-go`;
+use the same locally). Swift/Xcode matter only when you touch Apple packages —
+those compile on macOS runners in `sai-design-language.yml`, not on every Linux
+Cloud Agent VM.
+
+`rclone` is optional; without it, `scripts/agent-sync-drive` records Drive sync
+as pending and exits 0. The startup update script re-asserts executable bits on
+`scripts/*` and `.githooks/*`.
+
+### Running the checks
+Authoritative matrix: `.ai/shared/references/testing.md` and
+`.cursor/skills/verify-sai/features/protected-ci.md`. On a typical docs/script
+change, run at least:
+
+- `scripts/verify-semantic-hierarchy`
+- `scripts/verify-agent-audit <range>` (e.g. `-n 20 HEAD`)
+- `scripts/verify-merge-handoff origin/main..HEAD`
+
+When Go or verify-sai map files change, also run `go test -race ./...`,
+`go vet ./...`, and `go run ./cmd/sai-verify doctor` / `proof` (see testing.md).
+When Apple/design/prototype paths change, expect the Sai Design Language workflow
+on PRs.
 
 ### Cursor plugins and Custom Modes
 
