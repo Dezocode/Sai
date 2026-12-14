@@ -2,11 +2,20 @@
 
 ## Current state
 
-The repository has no application code and therefore no test suite yet
-(verified 2026-07-14). Until a stack is chosen, "relevant verification" for
-a change means the checks below that apply to the files touched.
+The repository combines **ICM coordination enforcement** with the **Sai
+application foundation skeleton** (verified 2026-12-14 on `main` after PR #136):
 
-## Infrastructure checks (apply now)
+- Go product core: `cmd/sai`, `internal/`, shared `go.mod` / `go.work`.
+- SwiftUI shells and `SaiKit` packages under `apps/apple/`.
+- Design CI: `cmd/sai-design-check` plus `.github/workflows/sai-design-language.yml`.
+- Prototype plugin lane under `prototypes/plugins/` (mechanical contract in
+  `docs/architecture/SAI-PROTOTYPE-LANE-ENFORCEMENT.md`).
+- Verification kernel: `cmd/sai-verify` (feature map + preservation proofs).
+
+There is not yet a full product feature test matrix; use the checks below that
+match the files you touch.
+
+## Infrastructure checks (ICM / scripts)
 
 | Files touched | Required check |
 |---|---|
@@ -18,15 +27,49 @@ a change means the checks below that apply to the files touched.
 | `.ai/**` structure | `scripts/verify-semantic-hierarchy` |
 | Agent profiles, Claude SDK scaffold, contracts | `scripts/verify-agent-setup` |
 | Scaffold / contract-review regressions | `scripts/verify-scaffold-safety` |
+| Contract shell allowlists | `scripts/verify-contract-shell-allowlist` |
+| Merge HANDOFF gate | `scripts/verify-merge-handoff <range>` |
+
+## Application and kernel checks (Go / design / prototype)
+
+| Files touched | Required check (local Linux OK unless noted) |
+|---|---|
+| `cmd/**`, `internal/**`, `go.mod`, `go.work` | `go test -race ./...`; `go vet ./...` |
+| `cmd/sai-verify/**`, `.cursor/hooks/sai-verify.sh`, feature map docs | Full chain from `.github/workflows/agent-audit.yml`: `go run ./cmd/sai-verify drive --evidence <path>` → `doctor` → `preserve --base-ref origin/main` → `proof` (evidence file must be non-empty JSON after `proof`) |
+| `cmd/sai-design-check/**`, `design/**`, `apps/apple/**`, `prototypes/**` | `go test ./cmd/sai-design-check/...` (includes `prototype_lane_test.go`); on **macOS CI** also `go run ./cmd/sai-design-check` and Swift builds per `sai-design-language.yml` |
+| `openclaw-dashboard/**` (gateway / smoke scripts) | Steps under `Verify OpenClaw gateway loopback bind` in `agent-audit.yml` |
+
+### `sai-verify` on Cloud Agents
+
+Before push, bind evidence the same way CI does (default path
+`.git/sai-verify-evidence.json`):
+
+```bash
+EV=.git/sai-verify-evidence.json
+go run ./cmd/sai-verify drive --evidence "$EV"
+go run ./cmd/sai-verify doctor --evidence "$EV"
+go run ./cmd/sai-verify preserve --base-ref origin/main
+go run ./cmd/sai-verify proof --evidence "$EV"
+```
+
+If project hooks are enabled (`.githooks`), the pre-commit wrapper expects
+fresh evidence; stale evidence fails closed.
+
+## CI workflows (source of truth)
+
+| Workflow | Triggers | Role |
+|---|---|---|
+| `.github/workflows/agent-audit.yml` | All pushes and PRs to `main` | ICM scripts, OpenClaw smoke self-tests, JSON/schema lint, **full `go test -race ./...`**, **`sai-verify` kernel** |
+| `.github/workflows/sai-design-language.yml` | Path filter: `apps/apple`, `design`, `cmd/sai-design-check`, `cmd/sai`, `internal`, `prototypes`, etc. | macOS: design checker, Swift package / iOS simulator compile |
 
 ## Rules
 
 1. Record exact commands and results in
    `.ai/runs/<task-id>/04_verify/output/verification.md`.
 2. Record relevant failures verbatim, plus skipped checks and environment
-   limitations.
+   limitations (for example Swift builds skipped on Linux).
 3. Never describe a check as passing if it was skipped, unavailable, or only
    partially run. Write `skipped: <reason>` instead.
-4. When application code exists, extend this file with the stack's test,
-   lint, type-check, build, migration, and security commands via a reviewed
+4. When the product stack grows (persistence, APIs, UI flows), extend this
+   file with migration, integration, and security commands via a reviewed
    commit.

@@ -8,23 +8,38 @@ environment/runtime notes that are not obvious from those documents.
 ## Cursor Cloud specific instructions
 
 ### What this repo is
-There is **no application/product code yet**. Today the repo is the SAI agent
-coordination framework (the ICM methodology): Markdown contracts + JSON/YAML
-config, enforced by Bash scripts (`scripts/*`), git hooks (`.githooks/*`), and
-the `.github/workflows/agent-audit.yml` CI. The "product" you run is that
-enforcement/coordination tooling — there is no web server, database, or build.
+Two cooperating planes share one repository:
+
+1. **Sai product foundation** — the native parent/child safety app skeleton:
+   Go core (`cmd/sai`, `internal/`), SwiftUI clients (`apps/apple/`),
+   `api/openapi.yaml`, design-language CI, and the non-shipping prototype
+   plugin lane (`prototypes/plugins/`). Start with `README.md` and
+   `docs/architecture/SAI-APP-FOUNDATION.md`. Prototype lane authority is in
+   `docs/architecture/SAI-PROTOTYPE-LANE-ENFORCEMENT.md`.
+2. **ICM agent coordination** — `.ai/` contracts plus Bash verifiers
+   (`scripts/*`), optional git hooks (`.githooks/*`), and
+   `.github/workflows/agent-audit.yml`.
+
+`cmd/sai-verify` is **repository verification infrastructure** (feature map +
+preservation kernel). It is not the product backend.
 
 ### Toolchain (already present on the base image; no install step)
-`bash`, `git`, `python3` (stdlib only for the checks), `PyYAML` (for YAML
-validation), `jq`, and `gh` are all preinstalled. `rclone` is **not** installed
-and is optional — `scripts/agent-sync-drive` records Drive sync as "pending"
-and exits 0 when it or `SAI_DRIVE_REMOTE` is missing. There are no package
-manifests/lockfiles, so the startup update script is effectively a no-op (it
-just re-asserts executable bits on `scripts/*` and `.githooks/*`).
+`bash`, `git`, `python3` (stdlib for checks), `PyYAML` (YAML validation),
+`jq`, `gh`, and **Go 1.22** (for `go test`, `go vet`, and `sai-verify`) are
+preinstalled on Linux Cloud Agents. **Swift / Xcode** builds run on macOS
+GitHub Actions (`.github/workflows/sai-design-language.yml`), not on the
+Linux Cloud VM image. `rclone` is **not** installed and is optional —
+`scripts/agent-sync-drive` records Drive sync as "pending" and exits 0 when it
+or `SAI_DRIVE_REMOTE` is missing.
 
 ### Running the checks (this is the "test/lint/build" for this repo)
-Run the same suite CI runs — sources: `.github/workflows/agent-audit.yml` and
+Run the same suite CI runs — sources: `.github/workflows/agent-audit.yml`,
+`.github/workflows/sai-design-language.yml` (path-filtered), and
 `.ai/shared/references/testing.md`. Key commands:
+- `go test -race ./...` and `go vet ./...` — Go modules (Linux and macOS CI).
+- `go test ./cmd/sai-design-check/...` — design contract + prototype lane gates.
+- `go run ./cmd/sai-verify drive` → `doctor` → `preserve` → `proof` — trusted
+  kernel (see the `Verify sai-verify kernel` step in `agent-audit.yml`).
 - `scripts/verify-semantic-hierarchy` — validate `.ai/` structure + registry.
 - `scripts/verify-agent-audit <range>` — commit-trailer audit (e.g. `-n 20 HEAD`).
 - `scripts/verify-merge-handoff origin/main..HEAD` — HANDOFF documentation gate.
