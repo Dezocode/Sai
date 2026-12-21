@@ -9,12 +9,17 @@ SAI is an app for parents to give their children access to the internet and
 AI tools safely, supporting parental-guided growth with technology
 (per `README.md`, verified 2026-07-14).
 
-## Codebase state (verified 2026-07-14, commit 34827e7)
+## Codebase state (verified 2026-12-28, `main` at `b429c7c`, PR #136 merge)
 
-The repository contains no application code yet — only `README.md`,
-`Team.md`, and the `.ai/` agent infrastructure. Technology stack, service
-architecture, and data model are **not yet decided**; record them here as
-decision records once they exist.
+Sai **application foundation skeleton** coexists with ICM infrastructure:
+Go (`cmd/sai`, `internal/`), SwiftUI (`apps/apple/`), OpenAPI (`api/`),
+design CI (`cmd/sai-design-check`), prototype lane (`prototypes/plugins/`),
+and verification kernel (`cmd/sai-verify`). Lane enforcement and prototype
+design freedom are on `main`; next product successor is
+`prototype/sai-author-shell` under `prototypes/plugins/author/` (see
+`docs/architecture/SAI-PROTOTYPE-PLUGIN-LANE.md`). Product domains and
+persistence are still minimal; authoritative contracts are
+`docs/architecture/SAI-APP-FOUNDATION.md` and `README.md`.
 
 ## Agent system architecture
 
