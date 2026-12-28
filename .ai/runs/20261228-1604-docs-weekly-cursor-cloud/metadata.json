@@ -1,0 +1,13 @@
+{
+  "task_id": "20261228-1604-docs-weekly-cursor-cloud",
+  "agent": "cursor-cloud",
+  "repository": "Dezocode/Sai",
+  "branch": "cursor/sai-docs-pr-worker-d118",
+  "head_sha": "pending",
+  "status": "completed",
+  "purpose": "Weekly docs automation: reopen PR for testing.md + AGENTS.md CI sync",
+  "scope": [
+    ".ai/shared/references/testing.md",
+    "AGENTS.md"
+  ]
+}

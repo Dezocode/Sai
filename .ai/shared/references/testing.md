@@ -6,7 +6,8 @@ The repository ships ICM coordination infrastructure **plus** a Go verification
 kernel (`cmd/sai-verify`, `cmd/sai-design-check`), native Apple packages under
 `apps/apple/`, a non-shipping prototype lane under `prototypes/plugins/`, and
 OpenClaw dashboard scaffolding under `openclaw-dashboard/`. GitHub Actions is the
-authoritative test matrix (verified 2026-12-14 at `b429c7cc`).
+authoritative test matrix (verified 2026-12-28 at `b429c7cc`; no `main`
+commits since 2026-12-07).
 
 **Go toolchain:** CI installs Go **1.22** (`.github/workflows/agent-audit.yml`,
 `sai-design-language.yml`, `anti-regression.yml`, `feature-maps-pages.yml`).
